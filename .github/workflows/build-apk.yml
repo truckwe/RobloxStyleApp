@@ -1,0 +1,35 @@
+name: Build APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Create project
+        run: |
+          mkdir -p app/src/main/java/com/example/robloxstyle app/src/main/res/layout app/src/main/res/values
+          printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\ndependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }\nrootProject.name='RobloxStyleApp'\ninclude ':app'\n" > settings.gradle
+          printf "plugins { id 'com.android.application' version '8.6.1' apply false }\n" > build.gradle
+          printf "plugins { id 'com.android.application' }\nandroid { namespace 'com.example.robloxstyle'; compileSdk 35; defaultConfig { applicationId 'com.example.robloxstyle'; minSdk 23; targetSdk 35; versionCode 1; versionName '1.0' } }\n" > app/build.gradle
+          printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:theme="@style/AppTheme" android:label="Roblox Style"><activity android:name=".MainActivity" android:screenOrientation="portrait" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>' > app/src/main/AndroidManifest.xml
+          printf '<resources><style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar"><item name="android:fontFamily">sans</item><item name="android:colorAccent">#222222</item></style></resources>' > app/src/main/res/values/styles.xml
+          printf '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:padding="14dp" android:background="#F2F2F2" android:layout_width="match_parent" android:layout_height="match_parent"><TextView android:text="ROBLOX" android:textStyle="bold" android:textSize="26sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/><EditText android:id="@+id/search" android:hint="Поиск" android:singleLine="true" android:layout_width="match_parent" android:layout_height="wrap_content"/><TextView android:text="Добро пожаловать, Игрок!" android:textSize="18sp" android:textStyle="bold" android:paddingTop="22dp" android:paddingBottom="14dp" android:layout_width="match_parent" android:layout_height="wrap_content"/><ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"><LinearLayout android:id="@+id/games" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content"/></ScrollView></LinearLayout>' > app/src/main/res/layout/activity_main.xml
+          cat > app/src/main/java/com/example/robloxstyle/MainActivity.java <<'EOF'
+          package com.example.robloxstyle;
+          import android.app.*; import android.os.*; import android.graphics.Color; import android.view.*; import android.widget.*;
+          public class MainActivity extends Activity {
+            LinearLayout games; String[] names={"Brookhaven","Adventure","Racing","Horror"}; String[] icons={"🏙️","⚔️","🏎️","👻"};
+            public void onCreate(Bundle b){super.onCreate(b);setContentView(R.layout.activity_main);games=findViewById(R.id.games);for(int i=0;i<names.length;i++)addGame(names[i],icons[i]);}
+            void addGame(String n,String icon){LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.VERTICAL);c.setPadding(18,18,18,18);c.setBackgroundColor(Color.WHITE);TextView t=new TextView(this);t.setText(icon+"  "+n);t.setTextSize(21);c.addView(t);TextView s=new TextView(this);s.setText("Популярная игра");s.setTextColor(Color.GRAY);c.addView(s);Button p=new Button(this);p.setText("ИГРАТЬ");p.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(n).setMessage("Вы выбрали игру.").setPositiveButton("OK",null).show());c.addView(p);games.addView(c);}
+          }
+          EOF
+      - name: Build
+        run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RobloxStyleApp-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
